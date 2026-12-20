@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>防詐偵探社・浮空島 3D 遊樂園</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- 頂部 HUD -->
+    <header id="top-bar" class="hidden">
+      <div class="brand">防詐偵探社</div>
+      <div class="hud-pills">
+        <div class="pill" id="hud-score">★ 0 分</div>
+        <div class="pill" id="hud-rides">設施 0/3</div>
+        <div class="pill" id="hud-lives">❤️❤️❤️</div>
+        <button id="btn-cam-mode" class="cam-btn" type="button" title="快捷鍵 V">視角：俯瞰</button>
+      </div>
+    </header>
+
+    <!-- 左上角走道導覽 -->
+    <aside id="instruction-card" class="hidden">
+      <div class="inst-title">走道導覽</div>
+      <p>只能沿<strong>白色走道</strong>移動（WASD／方向鍵 或點擊走道）。按 <strong>V</strong> 可切換第一視角；點擊設施會前往，也可按 <strong>E</strong> 互動。</p>
+      <div class="inst-case" id="inst-case-text">未解鎖：碰碰車棚、摩天輪、歡樂打鴨子（0/3・打卡 0/5）</div>
+    </aside>
+
+    <!-- 靠近設施提示按鈕 -->
+    <button id="interact-toast" class="hidden" type="button">按 E 或點擊進入設施</button>
+
+    <!-- 開場三段式 -->
+    <section id="intro-overlay" class="overlay">
+      <div class="card" id="step-start">
+        <div class="badge">THREE.JS 3D 浮空島</div>
+        <h1>防詐偵探社：浮空島案卷</h1>
+        <p class="story-lead">
+          支援<strong>第一視角切換</strong>探索浮空島：前往 3 座主設施破解防詐關卡，也能到旋轉木馬、海盜船、咖啡杯、跳樓機、小火車打卡加分（不答題）。
+        </p>
+
+        <div class="style-picker">
+          <div class="picker-label">選擇小偵探造型</div>
+          <div class="style-options">
+            <button type="button" class="style-btn active" data-style="detective">偵探帽</button>
+            <button type="button" class="style-btn" data-style="bunny">兔耳</button>
+            <button type="button" class="style-btn" data-style="crown">小皇冠</button>
+            <button type="button" class="style-btn" data-style="plain">無造型</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btn-to-rules" type="button" class="primary-btn">下一步：遊戲規則</button>
+        </div>
+        <p id="boot-status" class="boot-status">正在載入 3D 場景…</p>
+      </div>
+
+      <div class="card hidden" id="step-rules">
+        <div class="badge">遊戲規則</div>
+        <h2>偵探行動守則</h2>
+        <ul class="rule-list">
+          <li><strong>走道限制：</strong>只能沿白色走道移動，不會穿草地；按 <strong>V</strong> 可切換俯瞰／偵探／第一人稱視角。</li>
+          <li><strong>打卡加分：</strong>旋轉木馬、海盜船、咖啡杯、跳樓機、小火車各可打卡 +15 分，不需答題。</li>
+          <li><strong>碰碰車關卡：</strong>開車穩踩移動中的 A/B/C/D 發光墊作答（底部不顯示選項）。</li>
+          <li><strong>摩天輪關卡：</strong>觀察轉動車廂，鎖定頂部安全閘門車廂作答。</li>
+          <li><strong>鴨子射擊關卡：</strong>滑鼠瞄準點擊小黃鴨開火。</li>
+        </ul>
+        <div class="actions">
+          <button id="btn-back-start" type="button" class="secondary-btn">上一步</button>
+          <button id="btn-to-story" type="button" class="primary-btn">下一步：故事線</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="step-story">
+        <div class="badge">案件故事線</div>
+        <h2>浮空島的假訊號警報</h2>
+        <p class="story-lead">
+          今晚的浮空島突然出現假物流簡訊、假中獎摩天輪廣播與可疑代購暗號。
+          請走訪 <strong>碰碰車棚</strong>、<strong>摩天輪</strong>、<strong>歡樂打鴨子</strong> 解除警報！
+        </p>
+        <div class="actions">
+          <button id="btn-back-rules" type="button" class="secondary-btn">上一步</button>
+          <button id="btn-enter-park" type="button" class="primary-btn">開始探索 3D 遊樂園</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-2-1-GO 過場 -->
+    <div id="transition-overlay" class="transition-overlay hidden">
+      <div class="transition-beam"></div>
+      <div class="transition-box">
+        <div id="transition-chapter" class="transition-chapter">CASE 01</div>
+        <div id="transition-title" class="transition-title">第一章・碰碰車棚</div>
+        <div id="transition-sub" class="transition-sub">準備進入現場</div>
+        <div id="transition-count" class="transition-count">3</div>
+      </div>
+    </div>
+
+    <!-- 2D 小遊戲疊加層 -->
+    <div id="minigame-layer" class="minigame-layer hidden">
+      <div class="mg-frame">
+        <div id="mg-top-banner" class="mg-banner"></div>
+        <div id="mg-story-box" class="mg-story hidden"></div>
+        <canvas id="mg-canvas" width="960" height="540"></canvas>
+        <div id="mg-controls" class="mg-controls"></div>
+        <button id="mg-exit-btn" type="button" class="ghost-btn mg-exit">返回樂園</button>
+      </div>
+    </div>
+
+    <!-- 結尾彩帶畫面 -->
+    <section id="ending-overlay" class="overlay hidden">
+      <canvas id="ending-fx-canvas"></canvas>
+      <div class="sunburst" id="ending-sunburst"></div>
+      <div class="card ending-card">
+        <div id="ending-badge" class="ending-badge">🏆</div>
+        <h2 id="ending-title">案件偵破！</h2>
+        <p id="ending-desc" class="story-lead"></p>
+        <div class="story-epilogue" id="ending-epilogue"></div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">總分</div><div class="stat-val" id="stat-score">0</div></div>
+          <div class="stat-box"><div class="stat-label">答對題數</div><div class="stat-val" id="stat-correct">0</div></div>
+          <div class="stat-box"><div class="stat-label">剩餘生命</div><div class="stat-val" id="stat-lives">0</div></div>
+          <div class="stat-box"><div class="stat-label">最高連擊</div><div class="stat-val" id="stat-combo">0</div></div>
+        </div>
+        <div class="actions">
+          <button id="btn-retry" type="button" class="primary-btn">再次挑戰</button>
+          <button id="btn-home" type="button" class="secondary-btn">回開始畫面</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="sound-fx.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
